@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin>
+    <extension point="org.jkiss.dbeaver.dataSourceProvider">
+        <datasourceReplace provider="oracle" class="io.github.mki98.dbeaver.ords.OrdsOracleDataSourceProvider"/>
+        <datasourcePatch id="oracle">
+            <treeInjection path="oracle/schema">
+                <folder label="REST Resources" icon="#folder">
+                    <items path="ordsModule" property="ordsModules" label="Module" icon="#folder">
+                        <folder type="io.github.mki98.dbeaver.ords.OrdsTemplate" label="Templates" icon="#folder">
+                            <items path="ordsTemplate" property="templates" label="Template" icon="#folder">
+                                <folder type="io.github.mki98.dbeaver.ords.OrdsHandler" label="Handlers" icon="#folder">
+                                    <items path="ordsHandler" property="handlers" label="Handler" icon="#procedure">
+                                        <handler action="open" perform="command" command="io.github.mki98.dbeaver.ords.editHandler"/>
+                                    </items>
+                                </folder>
+                            </items>
+                        </folder>
+                    </items>
+                    <items path="ordsStatus" property="ordsStatus" label="Status" icon="#info"/>
+                </folder>
+            </treeInjection>
+        </datasourcePatch>
+    </extension>
+    <extension point="org.eclipse.core.expressions.propertyTesters">
+        <propertyTester id="io.github.mki98.dbeaver.ords.restFolder"
+                namespace="io.github.mki98.dbeaver.ords" properties="isRestFolder,isTemplatesFolder,isHandlersFolder"
+                type="org.jkiss.dbeaver.model.navigator.DBNDatabaseFolder"
+                class="io.github.mki98.dbeaver.ords.OrdsFolderTester"/>
+    </extension>
+    <extension point="org.eclipse.core.expressions.propertyTesters">
+        <propertyTester id="io.github.mki98.dbeaver.ords.handlerItem"
+                namespace="io.github.mki98.dbeaver.ords" properties="isHandlerItem"
+                type="org.jkiss.dbeaver.model.navigator.DBNDatabaseItem"
+                class="io.github.mki98.dbeaver.ords.OrdsHandlerTester"/>
+        <propertyTester id="io.github.mki98.dbeaver.ords.resourceItem"
+                namespace="io.github.mki98.dbeaver.ords" properties="isResourceItem"
+                type="org.jkiss.dbeaver.model.navigator.DBNDatabaseItem"
+                class="io.github.mki98.dbeaver.ords.OrdsResourceTester"/>
+        <propertyTester id="io.github.mki98.dbeaver.ords.parentItem"
+                namespace="io.github.mki98.dbeaver.ords" properties="isParentItem"
+                type="org.jkiss.dbeaver.model.navigator.DBNDatabaseItem"
+                class="io.github.mki98.dbeaver.ords.OrdsParentTester"/>
+    </extension>
+    <extension point="org.eclipse.ui.commands">
+        <command id="io.github.mki98.dbeaver.ords.createModule" name="Create ORDS Module"/>
+        <command id="io.github.mki98.dbeaver.ords.createTemplate" name="Create ORDS Template"/>
+        <command id="io.github.mki98.dbeaver.ords.editHandler" name="Create or Edit ORDS Handler"/>
+        <command id="io.github.mki98.dbeaver.ords.deleteResource" name="Delete ORDS Resource"/>
+        <command id="io.github.mki98.dbeaver.ords.openEndpoint" name="Open ORDS Endpoint"/>
+        <command id="io.github.mki98.dbeaver.ords.testEndpoint" name="Test ORDS Endpoint"/>
+        <command id="io.github.mki98.dbeaver.ords.editParent" name="Edit ORDS Module or Template"/>
+    </extension>
+    <extension point="org.eclipse.ui.handlers">
+        <handler commandId="io.github.mki98.dbeaver.ords.createModule"
+                class="io.github.mki98.dbeaver.ords.CreateModuleHandler"/>
+        <handler commandId="io.github.mki98.dbeaver.ords.createTemplate"
+                class="io.github.mki98.dbeaver.ords.CreateTemplateHandler"/>
+        <handler commandId="io.github.mki98.dbeaver.ords.editHandler"
+                class="io.github.mki98.dbeaver.ords.HandlerCommand"/>
+        <handler commandId="io.github.mki98.dbeaver.ords.deleteResource"
+                class="io.github.mki98.dbeaver.ords.DeleteOrdsResourceHandler"/>
+        <handler commandId="io.github.mki98.dbeaver.ords.openEndpoint"
+                class="io.github.mki98.dbeaver.ords.OrdsEndpointCommand"/>
+        <handler commandId="io.github.mki98.dbeaver.ords.testEndpoint"
+                class="io.github.mki98.dbeaver.ords.OrdsEndpointCommand"/>
+        <handler commandId="io.github.mki98.dbeaver.ords.editParent"
+                class="io.github.mki98.dbeaver.ords.EditOrdsParentHandler"/>
+    </extension>
+    <extension point="org.eclipse.ui.editors">
+        <editor id="io.github.mki98.dbeaver.ords.handlerEditor"
+                name="ORDS Handler" class="io.github.mki98.dbeaver.ords.OrdsHandlerEditor"/>
+    </extension>
+    <extension point="org.eclipse.ui.menus">
+        <menuContribution locationURI="popup:org.eclipse.ui.popup.any?after=create">
+            <command commandId="io.github.mki98.dbeaver.ords.createModule" label="Create ORDS Module...">
+                <visibleWhen>
+                    <with variable="selection">
+                        <count value="1"/>
+                        <iterate operator="and">
+                            <test property="io.github.mki98.dbeaver.ords.isRestFolder"/>
+                        </iterate>
+                    </with>
+                </visibleWhen>
+            </command>
+            <command commandId="io.github.mki98.dbeaver.ords.createTemplate" label="Create ORDS Template...">
+                <visibleWhen>
+                    <with variable="selection">
+                        <count value="1"/>
+                        <iterate operator="and">
+                            <test property="io.github.mki98.dbeaver.ords.isTemplatesFolder"/>
+                        </iterate>
+                    </with>
+                </visibleWhen>
+            </command>
+            <command commandId="io.github.mki98.dbeaver.ords.editHandler" label="Create ORDS Handler...">
+                <visibleWhen>
+                    <with variable="selection"><count value="1"/><iterate operator="and">
+                        <test property="io.github.mki98.dbeaver.ords.isHandlersFolder"/>
+                    </iterate></with>
+                </visibleWhen>
+            </command>
+            <command commandId="io.github.mki98.dbeaver.ords.editHandler" label="Edit ORDS Handler...">
+                <visibleWhen>
+                    <with variable="selection"><count value="1"/><iterate operator="and">
+                        <test property="io.github.mki98.dbeaver.ords.isHandlerItem"/>
+                    </iterate></with>
+                </visibleWhen>
+            </command>
+            <command commandId="io.github.mki98.dbeaver.ords.deleteResource" label="Delete ORDS Resource...">
+                <visibleWhen>
+                    <with variable="selection"><count value="1"/><iterate operator="and">
+                        <test property="io.github.mki98.dbeaver.ords.isResourceItem"/>
+                    </iterate></with>
+                </visibleWhen>
+            </command>
+            <command commandId="io.github.mki98.dbeaver.ords.openEndpoint" label="Open ORDS Endpoint...">
+                <visibleWhen><with variable="selection"><count value="1"/><iterate operator="and">
+                    <test property="io.github.mki98.dbeaver.ords.isHandlerItem"/>
+                </iterate></with></visibleWhen>
+            </command>
+            <command commandId="io.github.mki98.dbeaver.ords.testEndpoint" label="Test ORDS Endpoint...">
+                <visibleWhen><with variable="selection"><count value="1"/><iterate operator="and">
+                    <test property="io.github.mki98.dbeaver.ords.isHandlerItem"/>
+                </iterate></with></visibleWhen>
+            </command>
+            <command commandId="io.github.mki98.dbeaver.ords.editParent" label="Edit ORDS Properties...">
+                <visibleWhen><with variable="selection"><count value="1"/><iterate operator="and">
+                    <test property="io.github.mki98.dbeaver.ords.isParentItem"/>
+                </iterate></with></visibleWhen>
+            </command>
+        </menuContribution>
+    </extension>
+</plugin>

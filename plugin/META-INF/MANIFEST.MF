@@ -1,0 +1,22 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: ORDS Navigator
+Bundle-SymbolicName: io.github.mki98.dbeaver.ords.navigator;singleton:=true
+Bundle-Version: 0.9.0.20261213
+Bundle-Vendor: Mahmoud Mohammed
+Bundle-License: Apache-2.0
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Require-Bundle: org.jkiss.dbeaver.model,
+ org.jkiss.dbeaver.model.jdbc,
+ org.jkiss.dbeaver.registry,
+ org.jkiss.dbeaver.ext.oracle,
+ org.jkiss.dbeaver.ui.editors.base,
+ org.jkiss.dbeaver.ui.editors.sql,
+ org.jkiss.dbeaver.ui.navigator,
+ org.eclipse.core.runtime,
+ org.eclipse.core.expressions,
+ org.eclipse.jface,
+ org.eclipse.jface.text,
+ org.eclipse.swt,
+ org.eclipse.ui.workbench
+Bundle-ClassPath: .

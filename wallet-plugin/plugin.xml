@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin>
+    <extension point="org.eclipse.ui.commands">
+        <command id="io.github.mki98.dbeaver.wallet.import" name="Import Oracle Wallet ZIP"/>
+    </extension>
+    <extension point="org.eclipse.ui.handlers">
+        <handler commandId="io.github.mki98.dbeaver.wallet.import"
+                 class="io.github.mki98.dbeaver.wallet.WalletImportHandler"/>
+    </extension>
+    <extension point="org.eclipse.ui.menus">
+        <menuContribution locationURI="menu:org.eclipse.ui.main.menu?after=additions">
+            <menu id="io.github.mki98.dbeaver.wallet.menu" label="Oracle Wallet">
+                <command commandId="io.github.mki98.dbeaver.wallet.import" label="Import Wallet ZIP..."/>
+            </menu>
+        </menuContribution>
+    </extension>
+</plugin>

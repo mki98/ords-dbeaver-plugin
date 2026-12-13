@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<site>
+   <feature id="io.github.mki98.dbeaver.ords" version="0.0.0">
+      <category name="io.github.mki98.dbeaver.ords"/>
+   </feature>
+   <category-def name="io.github.mki98.dbeaver.ords" label="Oracle REST Data Services and Wallets"/>
+</site>

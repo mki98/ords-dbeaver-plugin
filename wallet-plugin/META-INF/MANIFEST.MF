@@ -1,0 +1,16 @@
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-Name: Oracle Wallet Connection Importer
+Bundle-SymbolicName: io.github.mki98.dbeaver.wallet.importer;singleton:=true
+Bundle-Version: 0.9.0.20261213
+Bundle-Vendor: Mahmoud Mohammed
+Bundle-License: Apache-2.0
+Bundle-RequiredExecutionEnvironment: JavaSE-21
+Require-Bundle: org.jkiss.dbeaver.model,
+ org.jkiss.dbeaver.registry,
+ org.jkiss.dbeaver.ui,
+ org.eclipse.core.runtime,
+ org.eclipse.jface,
+ org.eclipse.swt,
+ org.eclipse.ui.workbench
+Bundle-ClassPath: .

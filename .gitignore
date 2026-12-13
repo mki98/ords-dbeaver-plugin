@@ -1,0 +1,10 @@
+/build/
+/dist/
+/site-source/
+/graphify-out/
+*.class
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

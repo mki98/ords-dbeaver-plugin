@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a bug in ORDS Navigator or Oracle Wallet Importer
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for reporting an issue! Please fill in the environment details below so it can be reproduced.
+  - type: input
+    id: plugin_version
+    attributes:
+      label: Plugin version
+      placeholder: e.g. 0.9.0.20261213
+    validations:
+      required: true
+  - type: input
+    id: dbeaver_version
+    attributes:
+      label: DBeaver Community version
+      placeholder: e.g. 26.2.5.2
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: e.g. Windows 11 x64
+    validations:
+      required: true
+  - type: input
+    id: oracle_ords_version
+    attributes:
+      label: Oracle Database & ORDS version
+      placeholder: e.g. Oracle XE 21c / ORDS 25.3.1
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Clear steps to reproduce the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: expected_actual
+    attributes:
+      label: Expected vs. actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log output
+      description: Check DBeaver's workspace log (`workspace6/.metadata/dbeaver-debug.log` or `workspace6/.metadata/.log`). Remove any passwords or hostnames before pasting.
+      render: text
+    validations:
+      required: false
