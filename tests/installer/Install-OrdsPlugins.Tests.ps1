@@ -234,6 +234,46 @@ io.github.mki98.dbeaver.wallet.importer,0.9.0.20261213,plugins/io.github.mki98.d
 
     $procCheck = Get-RunningDBeaverProcesses -DBeaverHome $validHome1
     Assert-Equal 0 $procCheck.MatchingProcesses.Count 'No running dbeaver.exe processes match temp mock folder'
+
+    # 7. Cached ORDS bundle pool artifact purge tests
+    $purgeHome = Join-Path $tempRoot 'DBeaverPurge'
+    New-MockDBeaverHome -RootPath $purgeHome -ProfileName 'DefaultProfile' -Version '26.2.5.2'
+    $purgeFeaturesDir = Join-Path $purgeHome 'features'
+    New-Item -ItemType Directory -Force $purgeFeaturesDir | Out-Null
+
+    $purgeNavJar = Join-Path $purgeHome 'plugins\io.github.mki98.dbeaver.ords.navigator_0.9.0.20261213.jar'
+    $purgeWalJar = Join-Path $purgeHome 'plugins\io.github.mki98.dbeaver.wallet.importer_0.9.0.20261213.jar'
+    $purgeCoreJar = Join-Path $purgeHome 'plugins\org.jkiss.dbeaver.core_26.2.5.202611241503.jar'
+    $purgeFeatureJar = Join-Path $purgeFeaturesDir 'io.github.mki98.dbeaver.ords_0.9.0.20261213.jar'
+    $purgeArtifactsXml = Join-Path $purgeHome 'artifacts.xml'
+
+    [System.IO.File]::WriteAllText($purgeNavJar, 'old-nav-jar')
+    [System.IO.File]::WriteAllText($purgeWalJar, 'old-wal-jar')
+    [System.IO.File]::WriteAllText($purgeFeatureJar, 'old-feature-jar')
+    [System.IO.File]::WriteAllText($purgeArtifactsXml, @"
+<?xml version='1.0' encoding='UTF-8'?>
+<repository name='Bundle pool' type='org.eclipse.equinox.p2.artifact.repository.simpleRepository' version='1'>
+  <artifacts size='3'>
+    <artifact classifier='osgi.bundle' id='io.github.mki98.dbeaver.ords.navigator' version='0.9.0.20261213'/>
+    <artifact classifier='osgi.bundle' id='io.github.mki98.dbeaver.wallet.importer' version='0.9.0.20261213'/>
+    <artifact classifier='osgi.bundle' id='org.jkiss.dbeaver.core' version='26.2.5.202611241503'/>
+  </artifacts>
+</repository>
+"@)
+
+    $purgeResult = Remove-CachedOrdsBundlePoolArtifacts -DBeaverHome $purgeHome
+    Assert-Equal 3 $purgeResult.RemovedFiles 'Remove-CachedOrdsBundlePoolArtifacts removes 3 cached ORDS JARs'
+    Assert-Equal 2 $purgeResult.RemovedArtifactEntries 'Remove-CachedOrdsBundlePoolArtifacts removes 2 ORDS artifact entries from artifacts.xml'
+    Assert-True (-not (Test-Path -LiteralPath $purgeNavJar)) 'Cached ORDS navigator plugin JAR is deleted'
+    Assert-True (-not (Test-Path -LiteralPath $purgeWalJar)) 'Cached ORDS wallet importer plugin JAR is deleted'
+    Assert-True (-not (Test-Path -LiteralPath $purgeFeatureJar)) 'Cached ORDS feature JAR is deleted'
+    Assert-True (Test-Path -LiteralPath $purgeCoreJar -PathType Leaf) 'org.jkiss.dbeaver.core JAR is preserved'
+
+    [xml]$purgedDoc = Get-Content -LiteralPath $purgeArtifactsXml -Encoding UTF8
+    $remainingArtifacts = @($purgedDoc.repository.artifacts.SelectNodes('artifact'))
+    Assert-Equal '1' $purgedDoc.repository.artifacts.GetAttribute('size') 'artifacts.xml size attribute updated to 1'
+    Assert-Equal 1 $remainingArtifacts.Count 'artifacts.xml retains 1 artifact node'
+    Assert-Equal 'org.jkiss.dbeaver.core' $remainingArtifacts[0].GetAttribute('id') 'artifacts.xml retains only org.jkiss.dbeaver.core'
 } finally {
     if (Test-Path -LiteralPath $tempRoot) {
         Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue

@@ -1,19 +1,8 @@
 package io.github.mki98.dbeaver.ords;
 
-import java.io.IOException;
-import java.net.URI;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.IStatus;
-import org.eclipse.core.runtime.Status;
-import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
@@ -24,7 +13,6 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.swt.widgets.TableColumn;
@@ -67,21 +55,8 @@ public final class OrdsHandlerEditor extends MultiPageAbstractEditor {
     private int parametersIndex = -1;
     private int propertiesIndex = -1;
     private int testEndpointIndex = -1;
-    private Label testNotice;
-    private Label testSchemaPatternValue;
-    private Label testModuleValue;
-    private Label testTemplateValue;
-    private Label testMethodValue;
-    private Text testBaseUrl;
-    private Text testEndpointUrl;
-    private Text testRequestBody;
-    private Button sendTestButton;
-    private Label testValidation;
-    private Text testResponse;
+    private OrdsEndpointRequestPanel testPanel;
     private String schemaPattern = "";
-    private final Map<String, Text> placeholderInputs = new LinkedHashMap<>();
-    private boolean updatingUrl;
-    private boolean testRunning;
 
     @Override public void init(IEditorSite site, IEditorInput input) throws PartInitException {
         if (!(input instanceof IDatabaseEditorInput databaseInput)) {
@@ -259,127 +234,13 @@ public final class OrdsHandlerEditor extends MultiPageAbstractEditor {
     }
 
     private Control createTestEndpointPage(Composite parent) {
-        Composite page = new Composite(parent, SWT.NONE);
-        page.setLayout(new GridLayout(2, false));
-
-        testNotice = new Label(page, SWT.WRAP);
-        testNotice.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
-
-        testSchemaPatternValue = metadataLabel(page, "Schema Pattern");
-        testModuleValue = metadataLabel(page, "URI Module");
-        testTemplateValue = metadataLabel(page, "URI Pattern");
-        testMethodValue = metadataLabel(page, "Method");
-
-        DBPPreferenceStore prefs = preferences();
-        String existingBase = prefs.getString(OrdsEndpointCommand.BASE_KEY);
-        testBaseUrl = field(page, "ORDS schema base URL",
-                OrdsEndpointUrl.initialBaseUrl(existingBase, schemaPattern));
-
-        placeholderInputs.clear();
-        for (String placeholder : OrdsWorksheetSql.extractPathPlaceholders(template.getName())) {
-            Text input = field(page, "Path placeholder :" + placeholder, "");
-            input.addModifyListener(e -> rebuildEndpointUrlFromBaseAndPlaceholders());
-            placeholderInputs.put(placeholder, input);
-        }
-
-        testEndpointUrl = field(page, "Endpoint URL (replace :path placeholders)", "");
-
-        Label bodyLabel = new Label(page, SWT.NONE);
-        bodyLabel.setText("Request body (optional)");
-        bodyLabel.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false, 2, 1));
-
-        testRequestBody = new Text(page, SWT.BORDER | SWT.MULTI | SWT.WRAP | SWT.V_SCROLL);
-        GridData bodyLayout = new GridData(SWT.FILL, SWT.FILL, true, false, 2, 1);
-        bodyLayout.heightHint = 90;
-        testRequestBody.setLayoutData(bodyLayout);
-
-        Composite actions = new Composite(page, SWT.NONE);
-        actions.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false, 2, 1));
-        RowLayout row = new RowLayout(SWT.HORIZONTAL);
-        row.marginTop = 0;
-        row.marginBottom = 0;
-        row.marginLeft = 0;
-        row.marginRight = 0;
-        row.spacing = 8;
-        row.center = true;
-        actions.setLayout(row);
-
-        sendTestButton = new Button(actions, SWT.PUSH);
-        sendTestButton.setText("Send Request");
-        sendTestButton.addListener(SWT.Selection, e -> sendTestRequest());
-
-        testValidation = new Label(actions, SWT.NONE);
-
-        Label responseLabel = new Label(page, SWT.NONE);
-        responseLabel.setText("HTTP Response");
-        responseLabel.setLayoutData(new GridData(SWT.LEFT, SWT.TOP, false, false, 2, 1));
-
-        testResponse = new Text(page, SWT.BORDER | SWT.MULTI | SWT.READ_ONLY | SWT.V_SCROLL | SWT.H_SCROLL);
-        testResponse.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 2, 1));
-
-        testBaseUrl.addModifyListener(e -> rebuildEndpointUrlFromBaseAndPlaceholders());
-        testEndpointUrl.addModifyListener(e -> validateTestEndpoint());
-
-        rebuildEndpointUrlFromBaseAndPlaceholders();
+        testPanel = new OrdsEndpointRequestPanel(parent, getSite().getShell(), preferences(), true);
         refreshTestEndpointState();
-        return page;
+        return testPanel.control();
     }
 
     private DBPPreferenceStore preferences() {
         return template.getDataSource().getContainer().getPreferenceStore();
-    }
-
-    private void rebuildEndpointUrlFromBaseAndPlaceholders() {
-        if (testBaseUrl == null || testBaseUrl.isDisposed() || testEndpointUrl == null || testEndpointUrl.isDisposed()) {
-            return;
-        }
-        try {
-            URI base = OrdsEndpointUrl.base(testBaseUrl.getText());
-            URI suggested = OrdsEndpointUrl.endpoint(base,
-                    template.getParentObject().getDescription(), template.getName());
-            String url = suggested.toASCIIString();
-            for (Map.Entry<String, Text> entry : placeholderInputs.entrySet()) {
-                String val = entry.getValue().getText();
-                if (val != null && !val.isBlank()) {
-                    String encoded = URLEncoder.encode(val.trim(), StandardCharsets.UTF_8).replace("+", "%20");
-                    url = Pattern.compile(":" + Pattern.quote(entry.getKey()) + "\\b")
-                            .matcher(url)
-                            .replaceAll(Matcher.quoteReplacement(encoded));
-                }
-            }
-            String existing = testEndpointUrl.getText();
-            int queryIndex = existing.indexOf('?');
-            if (queryIndex >= 0) {
-                url += existing.substring(queryIndex);
-            }
-            updatingUrl = true;
-            try {
-                testEndpointUrl.setText(url);
-            } finally {
-                updatingUrl = false;
-            }
-        } catch (IllegalArgumentException ignored) {
-            if (!updatingUrl && testEndpointUrl.getText().isEmpty()) {
-                validateTestEndpoint();
-                return;
-            }
-        }
-        validateTestEndpoint();
-    }
-
-    private void validateTestEndpoint() {
-        if (sendTestButton == null || sendTestButton.isDisposed()) return;
-        String activeMethod = activeTestMethod();
-        try {
-            URI base = OrdsEndpointUrl.base(testBaseUrl.getText());
-            OrdsEndpointUrl.requestUrl(testEndpointUrl.getText(), base);
-            testValidation.setText("Method: " + activeMethod);
-            sendTestButton.setEnabled(!testRunning);
-        } catch (IllegalArgumentException e) {
-            testValidation.setText(e.getMessage());
-            sendTestButton.setEnabled(false);
-        }
-        testValidation.getParent().layout(true, true);
     }
 
     private String activeTestMethod() {
@@ -390,90 +251,24 @@ public final class OrdsHandlerEditor extends MultiPageAbstractEditor {
     }
 
     private void refreshTestEndpointState() {
-        if (testNotice != null && !testNotice.isDisposed()) {
-            testNotice.setText(isDirty()
-                    ? "Save (Ctrl+S) to test your latest changes"
-                    : "Saved handler ready to test.");
-        }
-        if (testSchemaPatternValue != null && !testSchemaPatternValue.isDisposed()) {
-            testSchemaPatternValue.setText(safe(schemaPattern));
-        }
-        if (testModuleValue != null && !testModuleValue.isDisposed() && template != null
-                && template.getParentObject() != null) {
-            testModuleValue.setText(safe(template.getParentObject().getDescription()));
-        }
-        if (testTemplateValue != null && !testTemplateValue.isDisposed() && template != null) {
-            testTemplateValue.setText(safe(template.getName()));
-        }
-        if (testMethodValue != null && !testMethodValue.isDisposed()) {
-            testMethodValue.setText(activeTestMethod());
-        }
-        rebuildEndpointUrlFromBaseAndPlaceholders();
-        validateTestEndpoint();
-    }
-
-    private void sendTestRequest() {
-        if (testRunning) return;
-        final URI base;
-        final URI target;
-        try {
-            base = OrdsEndpointUrl.base(testBaseUrl.getText());
-            target = OrdsEndpointUrl.requestUrl(testEndpointUrl.getText(), base);
-        } catch (IllegalArgumentException e) {
-            testValidation.setText(e.getMessage());
+        if (testPanel == null || testPanel.control().isDisposed() || template == null) {
             return;
         }
-        try {
-            DBPPreferenceStore prefs = preferences();
-            prefs.setValue(OrdsEndpointCommand.BASE_KEY, base.toASCIIString());
-            prefs.save();
-        } catch (IOException e) {
-            MessageDialog.openError(getSite().getShell(), "ORDS base URL", e.getMessage());
-            return;
-        }
-        final String httpMethod = activeTestMethod();
-        if (!"GET".equals(httpMethod) && !"HEAD".equals(httpMethod)
-                && !MessageDialog.openConfirm(getSite().getShell(), "Send " + httpMethod + " request?",
-                        "This request can change server data. Send " + httpMethod + " to\n" + target + "?")) {
-            return;
-        }
-        final String body = testRequestBody.getText();
-        testRunning = true;
-        sendTestButton.setEnabled(false);
-        testResponse.setText("Sending " + httpMethod + " " + target + " ...");
-        final Display display = getSite().getShell().getDisplay();
-
-        Job job = new Job("Test ORDS Endpoint") {
-            @Override protected IStatus run(IProgressMonitor monitor) {
-                String output;
-                try {
-                    output = OrdsEndpointCommand.request(httpMethod, target, body);
-                } catch (IOException | InterruptedException e) {
-                    if (e instanceof InterruptedException) Thread.currentThread().interrupt();
-                    output = "Request failed: " + (e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage());
-                }
-                final String finalOutput = output;
-                if (display != null && !display.isDisposed()) {
-                    display.asyncExec(() -> {
-                        testRunning = false;
-                        if (testResponse != null && !testResponse.isDisposed()) {
-                            testResponse.setText(finalOutput);
-                        }
-                        validateTestEndpoint();
-                    });
-                }
-                return Status.OK_STATUS;
-            }
-        };
-        job.setUser(true);
-        job.schedule();
-    }
-
-    private static Label metadataLabel(Composite page, String label) {
-        new Label(page, SWT.NONE).setText(label);
-        Label value = new Label(page, SWT.NONE);
-        value.setLayoutData(new GridData(SWT.FILL, SWT.CENTER, true, false));
-        return value;
+        String modulePath = template.getParentObject() == null ? "" : safe(template.getParentObject().getDescription());
+        String mimesAllowed = mimes != null && !mimes.isDisposed()
+                ? mimes.getText()
+                : (original != null && original.input() != null ? safe(original.input().mimesAllowed()) : "");
+        String sqlSource = sqlPage != null ? sqlPage.source() : sourceAtOpen;
+        testPanel.refreshHandler(
+                schemaPattern,
+                modulePath,
+                safe(template.getName()),
+                activeTestMethod(),
+                currentSourceType(),
+                mimesAllowed,
+                sqlSource,
+                List.copyOf(parameters),
+                isDirty() ? "Save (Ctrl+S) to test your latest changes" : "Saved handler ready to test.");
     }
 
     private static Combo combo(Composite page, String label, String[] values, String value) {

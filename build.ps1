@@ -51,7 +51,8 @@ New-Item -ItemType Directory -Force $tests | Out-Null
     (Join-Path $root 'tests/io/github/mki98/dbeaver/ords/OrdsSourceValidatorJdbcTest.java') `
     (Join-Path $root 'tests/io/github/mki98/dbeaver/ords/OrdsDisconnectedInstanceTest.java') `
     (Join-Path $root 'tests/io/github/mki98/dbeaver/ords/OrdsConsolidatedSliceTest.java') `
-    (Join-Path $root 'tests/io/github/mki98/dbeaver/ords/OrdsWorksheetSqlTest.java')
+    (Join-Path $root 'tests/io/github/mki98/dbeaver/ords/OrdsWorksheetSqlTest.java') `
+    (Join-Path $root 'tests/io/github/mki98/dbeaver/ords/OrdsEndpointTestPlanTest.java')
 if ($LASTEXITCODE -ne 0) { throw 'Test compilation failed.' }
 & (Get-Command java -ErrorAction Stop).Source -cp "$classes;$tests" io.github.mki98.dbeaver.ords.OrdsRowsTest
 if ($LASTEXITCODE -ne 0) { throw 'Hierarchy mapping test failed.' }
@@ -69,6 +70,8 @@ if ($LASTEXITCODE -ne 0) { throw 'Disconnected ORDS handler test failed.' }
 if ($LASTEXITCODE -ne 0) { throw 'Consolidated slice model test failed.' }
 & (Get-Command java -ErrorAction Stop).Source -cp "$classes;$tests;$(Join-Path $DBeaverHome 'plugins/*')" io.github.mki98.dbeaver.ords.OrdsWorksheetSqlTest
 if ($LASTEXITCODE -ne 0) { throw 'ORDS worksheet SQL test failed.' }
+& (Get-Command java -ErrorAction Stop).Source -cp "$classes;$tests;$(Join-Path $DBeaverHome 'plugins/*')" io.github.mki98.dbeaver.ords.OrdsEndpointTestPlanTest
+if ($LASTEXITCODE -ne 0) { throw 'ORDS endpoint test plan test failed.' }
 Get-Item $output | Select-Object FullName,Length
 
 $walletSources = @(Get-ChildItem (Join-Path $walletPlugin 'src') -Recurse -Filter '*.java' | ForEach-Object FullName)
