@@ -2,7 +2,7 @@
 <feature
       id="io.github.mki98.dbeaver.ords"
       label="ORDS Navigator and Oracle Wallet Importer (Beta)"
-      version="0.9.0.20261213"
+      version="0.9.1.20261230"
       provider-name="Mahmoud Mohammed">
    <description url="https://github.com/mki98/ords-dbeaver-plugin">
       Browse, edit, run and test Oracle REST Data Services (ORDS) modules, templates and handlers directly in DBeaver Community, and import Oracle Wallet ZIPs as isolated connections.
@@ -17,12 +17,12 @@
          id="io.github.mki98.dbeaver.ords.navigator"
          download-size="0"
          install-size="0"
-         version="0.9.0.20261213"
+         version="0.9.1.20261230"
          unpack="false"/>
    <plugin
          id="io.github.mki98.dbeaver.wallet.importer"
          download-size="0"
          install-size="0"
-         version="0.9.0.20261213"
+         version="0.9.1.20261230"
          unpack="false"/>
 </feature>

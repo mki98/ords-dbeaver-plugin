@@ -16,7 +16,7 @@ Browse, edit, run and test Oracle REST Data Services (ORDS) modules, templates a
 - **4-Tab Handler Editor**: Dedicated **SQL**, **Parameters**, **Properties**, and **Test Endpoint** tabs.
 - **Embedded SQL Worksheet**: Run single statements (`Ctrl+Enter`) or scripts (`Alt+X`) on an isolated Oracle JDBC session, with `:bind` variable prompting pre-filled from Handler Parameters, Result Grid, `OUT` parameters, `DBMS_OUTPUT`, and manual-commit-by-default toolbar controls (`Commit`, `Rollback`, `Auto-Commit`).
 - **Live SQL/PL/SQL Validation**: Validates handler source via `DBMS_SQL.PARSE` and `DBMS_SQL.DESCRIBE_COLUMNS3` with inline error markers.
-- **Live Endpoint Testing**: Send HTTP requests (`GET`, `POST`, `PUT`, `DELETE`, etc.) to your configured ORDS base URL with `:path` parameter inputs and confirmation prompts for non-read methods.
+- **Live Endpoint Testing**: Send HTTP requests (`GET`, `POST`, `PUT`, `DELETE`, etc.) to your configured ORDS base URL with Auth presets (`Bearer` / `Basic`), custom HTTP headers, automatic discovery of input parameters from Handler Parameters, URI template `:path` placeholders, and handler SQL `:bind`/JSON paths, JSON request body prefilling, and confirmation prompts for non-read methods.
 
 ### Oracle Wallet Importer (`io.github.mki98.dbeaver.wallet.importer`)
 - **One-Click Wallet Import**: **Oracle Wallet > Import Wallet ZIP...** wizard to select a wallet ZIP and TNS alias, optionally provide database credentials, and save an `oracle:oracle_thin` DBeaver connection.

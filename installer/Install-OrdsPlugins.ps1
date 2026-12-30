@@ -380,6 +380,70 @@ function Initialize-BundlePoolArtifactsManifest {
     return $true
 }
 
+function Remove-CachedOrdsBundlePoolArtifacts {
+    param([Parameter(Mandatory = $true)][string]$DBeaverHome)
+
+    $removedCount = 0
+    $removedXmlCount = 0
+
+    $pluginsDir = Join-Path $DBeaverHome 'plugins'
+    if (Test-Path -LiteralPath $pluginsDir -PathType Container) {
+        foreach ($pattern in @('io.github.mki98.dbeaver.ords.navigator_*', 'io.github.mki98.dbeaver.wallet.importer_*')) {
+            $pluginMatches = @(Get-ChildItem -LiteralPath $pluginsDir -Filter $pattern -ErrorAction SilentlyContinue)
+            foreach ($item in $pluginMatches) {
+                Remove-Item -LiteralPath $item.FullName -Recurse -Force
+                $removedCount++
+            }
+        }
+    }
+
+    $featuresDir = Join-Path $DBeaverHome 'features'
+    if (Test-Path -LiteralPath $featuresDir -PathType Container) {
+        $featureMatches = @(Get-ChildItem -LiteralPath $featuresDir -Filter 'io.github.mki98.dbeaver.ords_*' -ErrorAction SilentlyContinue)
+        foreach ($item in $featureMatches) {
+            Remove-Item -LiteralPath $item.FullName -Recurse -Force
+            $removedCount++
+        }
+    }
+
+    $artifactsXmlPath = Join-Path $DBeaverHome 'artifacts.xml'
+    if (Test-Path -LiteralPath $artifactsXmlPath -PathType Leaf) {
+        [xml]$doc = Get-Content -LiteralPath $artifactsXmlPath -Encoding UTF8
+        if ($null -ne $doc -and
+            $null -ne $doc.PSObject.Properties['repository'] -and
+            $null -ne $doc.repository -and
+            $null -ne $doc.repository.PSObject.Properties['artifacts'] -and
+            $null -ne $doc.repository.artifacts) {
+            $artifactsNode = $doc.repository.artifacts
+            $targetIds = @(
+                'io.github.mki98.dbeaver.ords.navigator',
+                'io.github.mki98.dbeaver.wallet.importer',
+                'io.github.mki98.dbeaver.ords'
+            )
+            $artifactNodes = @($artifactsNode.SelectNodes('artifact'))
+            foreach ($node in $artifactNodes) {
+                if ($null -eq $node) { continue }
+                $artifactId = $node.GetAttribute('id')
+                if ($targetIds -contains $artifactId) {
+                    [void]$artifactsNode.RemoveChild($node)
+                    $removedXmlCount++
+                }
+            }
+            if ($removedXmlCount -gt 0) {
+                $remainingCount = @($artifactsNode.SelectNodes('artifact')).Count
+                $artifactsNode.SetAttribute('size', [string]$remainingCount)
+                $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+                [System.IO.File]::WriteAllText($artifactsXmlPath, $doc.OuterXml, $utf8NoBom)
+            }
+        }
+    }
+
+    return [PSCustomObject]@{
+        RemovedFiles           = $removedCount
+        RemovedArtifactEntries = $removedXmlCount
+    }
+}
+
 function Get-RunningDBeaverProcesses {
     param([Parameter(Mandatory = $true)][string]$DBeaverHome)
 
@@ -980,6 +1044,11 @@ function Invoke-InstallerMain {
         }
     } elseif ($chosenAction -eq 'Uninstall' -and -not $isFeatureInstalled) {
         Write-Host "Feature '$script:FeatureIuId' is not registered in p2 profile '$profileName'." -ForegroundColor Yellow
+    }
+
+    $purgeResult = Remove-CachedOrdsBundlePoolArtifacts -DBeaverHome $resolvedHome
+    if ($purgeResult.RemovedFiles -gt 0 -or $purgeResult.RemovedArtifactEntries -gt 0) {
+        Write-Host ("Purged cached ORDS bundle pool artifacts ({0} file(s)/folder(s), {1} artifacts.xml entr(y/ies))." -f $purgeResult.RemovedFiles, $purgeResult.RemovedArtifactEntries) -ForegroundColor DarkGray
     }
 
     if ($chosenAction -eq 'Install' -or $chosenAction -eq 'Upgrade') {

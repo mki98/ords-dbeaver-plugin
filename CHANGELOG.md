@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.1] - 2026-12-30
+
+### Added
+- **Test Endpoint Auth & Custom Headers**: Added authentication presets (`Bearer Token`, `Basic Auth` with show/hide toggles) and editable custom HTTP request headers to **Test Endpoint** in both the 4-tab Handler editor and the Database Navigator `Test ORDS Endpoint...` dialog, plus elapsed request timing and sorted HTTP response headers.
+- **Input Parameter Discovery**: Automatically discovers and lists input parameters across defined **Handler Parameters**, **Template** `:path` placeholders, undeclared handler SQL/PLSQL `:bind` variables, and `:body` / `:body_text` JSON path expressions.
+- **JSON Request Body Prefill**: Prefills typed JSON request bodies for `POST`, `PUT`, and `DELETE` handlers with live parameter sync and a `Prefill / Reset Body` action that preserves manual body edits.
+
+### Fixed
+- **Plugin Installer (`Install-OrdsPlugins.ps1`)**: Purges cached `io.github.mki98.dbeaver.*` JARs and `artifacts.xml` bundle-pool entries during upgrades and uninstalls so upgrades always deploy fresh plugin JARs.
+
 ## [0.9.0] - 2026-12-13
 
 First public beta release.
